@@ -9,23 +9,27 @@ const fail = message => {
   process.exitCode = 1;
 };
 
-const files = execFileSync(
-  'git', ['ls-files', '-z'],
+const files = [...new Set(execFileSync(
+  'git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
   { encoding: 'utf8' }
-).split('\0').filter(Boolean);
+).split('\0').filter(Boolean))];
 
 const allowed = [
   /^\.gitignore$/,
+  /^\.gitleaks\.toml$/,
   /^README\.md$/,
   /^LICENSE(?:\.md)?$/,
   /^package(?:-lock)?\.json$/,
   /^tsconfig\.json$/,
   /^setup\.sh$/,
+  /^firebase\.json$/,
+  /^firestore\.rules$/,
   /^\.github\/workflows\/[\w.-]+\.ya?ml$/,
   /^\.github\/dependabot\.ya?ml$/,
   /^public\/[\w./-]+\.(html|css|svg|ico|webmanifest)$/,
+  /^public\/(app-icon-(192|512|maskable)|apple-touch-icon)\.png$/,
   /^src\/[\w./-]+\.ts$/,
-  /^scripts\/[\w./-]+\.(mjs|js|sh)$/,
+  /^scripts\/[\w./-]+\.(mjs|js|sh|py)$/,
   /^tests\/[\w./-]+\.(mjs|js|ts)$/
 ];
 
@@ -108,6 +112,8 @@ if (process.argv.includes('--dist')) {
   }
 
   walk('dist');
+  const cloud = readFileSync('dist/src/cloud.js', 'utf8');
+  if (/demo-puipui-wallet|fake-api-key|127\.0\.0\.1:(9199|8787)/.test(cloud)) fail('Emulator configuration in public bundle');
 
   for (const missing of expected) {
     fail(`Missing published file: ${missing}`);

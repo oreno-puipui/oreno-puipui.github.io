@@ -10,3 +10,8 @@ await mkdir('dist/vendor/pdfjs',{recursive:true});
 for(const name of ['pdf.mjs','pdf.worker.mjs']) await cp(`${base}/build/${name}`,`dist/vendor/pdfjs/${name}`);
 for(const name of ['cmaps','standard_fonts','wasm','LICENSE']) await cp(`${base}/${name}`,`dist/vendor/pdfjs/${name}`,{recursive:true});
 console.log('Build complete: dist/');
+
+// Bundle only Firebase entry; preserve PDF.js relative paths and existing modules.
+const {build}=await import('esbuild');
+const result=await build({entryPoints:['src/cloud.ts'],bundle:true,format:'esm',platform:'browser',target:'es2022',define:{__PUI_E2E__:'false'},minify:true,write:false});
+await (await import('node:fs/promises')).writeFile('dist/src/cloud.js',result.outputFiles[0].contents);

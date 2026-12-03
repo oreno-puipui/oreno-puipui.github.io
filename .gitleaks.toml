@@ -1,0 +1,11 @@
+# Firebase Web API key is public configuration, not an admin credential.
+# Retain all default detectors; only the exact configured public value in these paths is exempt.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public Firebase Web configuration for puipui-wallet"
+condition = "AND"
+regexTarget = "secret"
+paths = ['''(^|/)src/cloud\.ts$''', '''(^|/)(dist/)?src/cloud\.js$''', '''(^|/)\.gitleaks\.toml$''']
+regexes = ['''^AIzaSyAEMrMAu8FVQtZk2Pk8ajofYYHervjfBWA$''']
