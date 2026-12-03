@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // Temporary risk acceptance, reviewed 2026-12-03. See README.
-const LOCK = '20f4957fda1426de33e6fa1719293162c4603ad9ac848e845ba18ce52c410af8';
+const LOCK = 'e7032ebe88b36a37c9aa9d97af1cadfa647feeb06e79e1680706e8e5e9efefb3';
 const EXPIRES = Date.parse('2026-12-17T00:00:00+09:00');
 const direct = {
   '@grpc/grpc-js': new Set(['GHSA-m9gg-hp2v-232j','GHSA-f596-whhp-79r4']),
