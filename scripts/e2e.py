@@ -42,6 +42,23 @@ def run():
         tmp=pathlib.Path(td); site=tmp/'site';shutil.copytree(ROOT/'dist',site)
         # Test-only bundle and CSP, never written into production dist.
         subprocess.run([str(ROOT/'node_modules/.bin/esbuild'),'src/cloud.ts','--bundle','--platform=browser','--format=esm','--target=es2022','--define:__PUI_E2E__=true',f'--outfile={site}/src/cloud.js'],cwd=ROOT,check=True)
+        # Inject deterministic read failures only in the temporary test site.
+        (site/'src/faults.js').write_text("""import {FirestoreRepository} from './cloud.js';
+const original = FirestoreRepository.prototype.watchMember;
+const key = 'pui-e2e-fail-remaining';
+sessionStorage.setItem('pui-e2e-boots',String(Number(sessionStorage.getItem('pui-e2e-boots')||0)+1));
+FirestoreRepository.prototype.watchMember = function(receive,fail){
+  window.__puiTestReadFailure = code => fail({code});
+  const remaining=Number(sessionStorage.getItem(key)||0);
+  if(remaining>0){
+    sessionStorage.setItem(key,String(remaining-1));
+    const timer=setTimeout(()=>fail({code:sessionStorage.getItem('pui-e2e-error')||'unavailable'}),0);
+    return ()=>clearTimeout(timer);
+  }
+  return original.call(this,receive,fail);
+};
+""")
+        main=site/'src/main.js';main.write_text("import './faults.js';\n"+main.read_text())
         index=site/'index.html';index.write_text(index.read_text().replace("connect-src 'self'", "connect-src 'self' http://127.0.0.1:9199 http://127.0.0.1:8787"))
         pdf(tmp/'statement.pdf',1500);pdf(tmp/'replacement.pdf',2000)
         server=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *a,**kw:Handler(*a,directory=site,**kw));thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();url=f'http://127.0.0.1:{server.server_port}'
@@ -180,14 +197,33 @@ def run():
                 def ready(pg):expect(pg.get_by_role('navigation')).to_be_visible(timeout=30000)
                 def toast(pg,txt):expect(pg.locator('#toast')).to_contain_text(txt,timeout=30000)
                 a=page();check_install_assets(a);expect(a.get_by_role('navigation')).to_be_hidden();sign_in(a,admin,'wrong-password');expect(a.locator('#auth-message')).to_contain_text('ログインできませんでした');sign_in(a,admin);ready(a);expect(a.get_by_role('button',name='明細をアップロード')).to_be_visible();print('PASS login, rejected credentials, admin UI',flush=True)
-                nav(a,'設定');check_settings_layout(a,admin);expect(a.locator('.app-version')).to_have_text('v1.0.0');a.locator('#rate').fill('2');a.get_by_role('button',name='設定を保存').click();toast(a,'設定を保存しました');nav(a,'ホーム');upload(a,tmp/'statement.pdf');toast(a,f'{BILL.year}年{BILL.month}月分・2件を取り込みました');food(a,0);expect(a.get_by_text('未登録の取引先がある明細')).to_have_count(0);print('PASS PDF import, default excluded amount and billing month',flush=True);nav(a,'設定');check_rule_draft(a);classify_food(a,'テスト食品店');a.get_by_role('button',name='クリア',exact=True).click();expect(a.get_by_role('button',name='テスト食品店を対象外にする',exact=True)).to_have_attribute('aria-pressed','true');classify_food(a,'テスト食品店');print('PASS merchant classification, clear and reclassification',flush=True);a.get_by_role('button',name='設定を保存').click();toast(a,'設定を保存しました');nav(a,'ホーム');food(a,1500);print('PASS real synthetic PDF import and retroactive classification',flush=True)
+                nav(a,'設定');check_settings_layout(a,admin);expect(a.locator('.app-version')).to_have_text('v1.0.1');a.locator('#rate').fill('2');a.get_by_role('button',name='設定を保存').click();toast(a,'設定を保存しました');nav(a,'ホーム');upload(a,tmp/'statement.pdf');toast(a,f'{BILL.year}年{BILL.month}月分・2件を取り込みました');food(a,0);expect(a.get_by_text('未登録の取引先がある明細')).to_have_count(0);print('PASS PDF import, default excluded amount and billing month',flush=True);nav(a,'設定');check_rule_draft(a);classify_food(a,'テスト食品店');a.get_by_role('button',name='クリア',exact=True).click();expect(a.get_by_role('button',name='テスト食品店を対象外にする',exact=True)).to_have_attribute('aria-pressed','true');classify_food(a,'テスト食品店');print('PASS merchant classification, clear and reclassification',flush=True);a.get_by_role('button',name='設定を保存').click();toast(a,'設定を保存しました');nav(a,'ホーム');food(a,1500);print('PASS real synthetic PDF import and retroactive classification',flush=True)
                 upload(a,tmp/'statement.pdf');toast(a,'同じ明細が登録済みです');a.reload();ready(a);a.get_by_role('button',name='前の月').click();food(a,1500);print('PASS duplicate prevention and persisted authentication/data',flush=True)
+                # Transient read recovery, one bounded full reload, and fail-closed behavior.
+                def fail_reads(pg,count,code='unavailable'):
+                    pg.evaluate("([n,code])=>{sessionStorage.setItem('pui-e2e-fail-remaining',String(n));sessionStorage.setItem('pui-e2e-error',code)}",[count,code])
+                def boots(pg):return pg.evaluate("Number(sessionStorage.getItem('pui-e2e-boots'))")
+                def remaining(pg):return pg.evaluate("Number(sessionStorage.getItem('pui-e2e-fail-remaining'))")
+                def reload_guard(pg):return pg.evaluate("sessionStorage.getItem('puipui:read-reload')")
+                initial=boots(a);fail_reads(a,1);a.reload();ready(a);assert boots(a)==initial+1 and remaining(a)==0 and reload_guard(a) is None
+                initial=boots(a);fail_reads(a,3);a.reload();ready(a);assert boots(a)==initial+2 and remaining(a)==0 and reload_guard(a) is None
+                initial=boots(a);fail_reads(a,20);a.reload();expect(a.get_by_role('heading',name='接続できませんでした')).to_be_visible(timeout=45000);assert boots(a)==initial+2 and remaining(a)==14 and reload_guard(a)=='1'
+                fail_reads(a,0);a.get_by_role('button',name='再読み込み').click();ready(a);assert reload_guard(a) is None
+                initial=boots(a);fail_reads(a,1,'permission-denied');a.reload();expect(a.get_by_role('heading',name='接続できませんでした')).to_be_visible();assert boots(a)==initial+1 and reload_guard(a) is None;expect(a.get_by_role('navigation')).to_be_hidden()
+                fail_reads(a,0);a.get_by_role('button',name='再読み込み').click();ready(a)
+                nav(a,'設定');a.locator('#rate').fill('7');initial=boots(a)
+                a.evaluate("()=>{Object.defineProperty(navigator,'onLine',{value:false,configurable:true});window.__puiTestReadFailure('unavailable')}")
+                expect(a.get_by_role('heading',name='読み込み中…')).to_be_visible();assert boots(a)==initial
+                a.evaluate("()=>{delete navigator.onLine;window.dispatchEvent(new Event('online'))}")
+                ready(a);expect(a.locator('#rate')).to_have_value('7');assert boots(a)==initial
+                a.get_by_role('button',name='クリア',exact=True).click();expect(a.locator('#rate')).to_have_value('2');nav(a,'ホーム');a.get_by_role('button',name='前の月').click();food(a,1500)
+                print('PASS read retries, bounded reload, permission failure, offline recovery and unsaved settings',flush=True)
                 v=page();sign_in(v,viewer);ready(v);v.get_by_role('button',name='前の月').click();food(v,1500);expect(v.get_by_role('button',name='明細を差し替え')).to_be_visible();expect(v.get_by_role('heading',name='明細管理')).to_be_visible();v.get_by_text('利用明細を見る').click();expect(v.locator('.details .row .name')).to_contain_text('テスト食品店');bill_analysis(v);expect(v.get_by_text('50円相当',exact=True)).to_be_visible();nav(v,'設定');expect(v.locator('#rate')).to_have_value('2');expect(v.get_by_role('heading',name='取引先ルール')).to_be_visible();expect(v.get_by_role('button',name='非公開テスト店を食費にする',exact=True)).to_be_visible();print('PASS shared member data and UI',flush=True)
                 b=page();sign_in(b,admin);ready(b);nav(b,'設定');b.locator('#rate').fill('4');classify_food(v,'非公開テスト店');v.locator('#rate').fill('3');v.get_by_role('button',name='設定を保存').click();toast(v,'設定を保存しました');expect(b.get_by_text('別の端末で更新されました。最新の設定を確認してください。',exact=True)).to_be_visible(timeout=30000);b.get_by_role('button',name='設定を保存').click();toast(b,'別の端末でデータが更新されました。最新データを確認してから再操作してください。');b.get_by_role('button',name='クリア',exact=True).click();expect(b.locator('#rate')).to_have_value('3');nav(a,'ホーム');food(a,2500);v.get_by_role('button',name='非公開テスト店を対象外にする',exact=True).click();v.get_by_role('button',name='設定を保存').click();toast(v,'設定を保存しました');food(a,1500);print('PASS shared settings and stale draft conflict across member accounts',flush=True)
                 nav(v,'ホーム');upload(v,tmp/'replacement.pdf');toast(v,f'{BILL.year}年{BILL.month}月分・2件を取り込みました');food(v,2000);nav(a,'ホーム');food(a,2000);nav(v,'分析');expect(v.get_by_text('60円相当',exact=True)).to_be_visible();print('PASS member replacement, live sync and historical rate',flush=True)
                 nav(v,'ホーム');v.once('dialog',lambda d:d.accept());v.get_by_role('button',name='削除',exact=True).click();toast(v,'明細を削除しました');nav(a,'ホーム');expect(a.get_by_role('heading',name='明細がありません')).to_be_visible();print('PASS synchronized member deletion',flush=True)
                 x=page();sign_in(x,stranger);expect(x.get_by_role('heading',name='アクセス権がありません')).to_be_visible();expect(x.get_by_text('このアカウントの利用権限が登録されていません。')).to_be_visible();expect(x.get_by_role('navigation')).to_be_hidden();x.get_by_role('button',name='ログアウト').click();expect(x.get_by_role('heading',name='ログイン')).to_be_visible();nav(v,'設定');v.get_by_role('button',name='ログアウト').click();expect(v.get_by_role('heading',name='ログイン')).to_be_visible();v.reload();expect(v.get_by_role('heading',name='ログイン')).to_be_visible();sign_in(v,viewer);ready(v);req=urllib.request.Request(f'{DB}/members/{viewer_uid}',method='DELETE',headers={'Authorization':'Bearer owner'});urllib.request.urlopen(req,timeout=15).close();expect(v.get_by_role('navigation')).to_be_hidden(timeout=30000);expect(v.get_by_role('heading',name='アクセス権がありません')).to_be_visible();print('PASS unknown member, logout, role revocation',flush=True)
-                assert not errors,errors;assert not unexpected,unexpected;browser.close();print('E2E PASS: 8 scenarios; no browser exceptions or external requests',flush=True)
+                assert not errors,errors;assert not unexpected,unexpected;browser.close();print('E2E PASS: 9 scenarios; no browser exceptions or external requests',flush=True)
         finally:server.shutdown();server.server_close()
 
 if __name__=='__main__':run()
