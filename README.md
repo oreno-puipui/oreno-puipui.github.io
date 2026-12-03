@@ -55,3 +55,14 @@ Firebase SDKはnpm固定版をビルド時にバンドルします。PDF.jsの�
 対応ブラウザのメニューからインストールできます。Androidは「ホーム画面に追加」または「アプリをインストール」、iOS Safariは共有メニューの「ホーム画面に追加」、Mac Chrome/Edgeはアプリのインストール、Safariは「Dockに追加」を利用します。`manifest.webmanifest` はホーム画面から独立したウィンドウで起動する設定です。アイコンはヘッダー・faviconと同じキャラメルプイの正面顔を使用し、Androidのマスク可能アイコンとApple用アイコンを別途用意しています。実際の起動画面の表示はOS・ブラウザに従います。
 
 インストールにはHTTPSの公開先またはlocalhostを使用します。Service Workerとオフラインキャッシュは導入しません。インストール後もデータの取得・保存にはFirebaseへの接続が必要です。既存の認証・保存・公開方式は変更しません。
+
+
+### 2026-12-03: 一時的な依存監査例外（2026-12-17 00:00 JST 失効）
+
+CI の npm audit は継続する。PR #1 の `package-lock.json` の SHA-256 が完全一致する場合に限り、実際の CI #47047997716 で確認した `@grpc/grpc-js@1.9.16` と `tar@7.5.24` の既知 GHSA、および明示した Firebase 依存連鎖のみ High の例外とする。Critical、未知の High、監査通信・形式エラー、lock 変更、期限切れは停止する。Moderate の扱いは従来と同じ。
+
+- `esbuild` の browser metafile で該当 Node 専用パッケージが含まれないことを毎回確認する。PDF.js 配信物は既存の原本一致検査を維持。
+- CI は npm lifecycle scripts を実行しない。Firestore/認証テストは localhost の demo project と合成データのみ。実際の Firebase データや管理認証情報は扱わない。
+- Pages 配信物は検証ジョブ終了後の別 runner で再生成し、CLI/エミュレーターを起動せずに監査する。テスト環境での問題が配信物へ波及する可能性を低減する。
+- 残存リスク: Node 側の gRPC/CLI の脆弱性自体は未修正。テストツール・依存取得に対するリスクは残る。公式修正版の導入後、例外を削除し通常監査へ戻す。
+- 参照: https://github.com/firebase/firebase-js-sdk/pull/10412 と https://github.com/firebase/firebase-tools/issues/11626 。
