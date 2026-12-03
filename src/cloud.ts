@@ -17,6 +17,13 @@ export function connectionFailure(stage:ConnectionStage,error:unknown):string {
  return `${labels[stage]}に失敗しました。${reason}（${stage}: ${code}）`;
 }
 
+// Only transient read errors are retried; authorization and malformed data fail closed.
+export function isRetryableReadError(error:unknown):boolean {
+ if(error instanceof ConflictError)return true;
+ const code=typeof error==='object'&&error!==null&&'code' in error?error.code:undefined;
+ return typeof code==='string'&&['unavailable','deadline-exceeded','cancelled','internal','timeout'].includes(code);
+}
+
 export interface ViewSummary extends Omit<Summary,'total'|'rows'> {rows:Omit<Statement['rows'][number],'line'>[]}
 export interface Snapshot {state:State;revision:number;summaries:ViewSummary[]}
 export class ConflictError extends Error {constructor(){super('別の端末でデータが更新されました。最新データを確認してから再操作してください。')}}
