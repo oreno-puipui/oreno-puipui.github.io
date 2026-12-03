@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="モルモット">
+  <rect width="64" height="64" rx="17" fill="#345b53"/>
+  <path d="M14 43c-3-11 4-22 14-23 7-7 23-3 28 9 5 12-1 22-13 23H24c-5 0-9-3-10-9Z" fill="#ca895c" stroke="#49392f" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M31 20c8 0 11 5 10 12-1 7-6 10-5 20H24c-7 0-12-7-12-14 0-10 7-17 19-18Z" fill="#fff2d7"/>
+  <path d="M19 29c-6 0-9 4-9 9 0 5 5 10 12 10l8-1c3-1 5-5 2-8-4-4-9-8-13-10Z" fill="#fff2d7"/>
+  <path d="M33 26c-2-7 1-10 6-8 5 2 5 8 2 12" fill="#b67b59" stroke="#49392f" stroke-width="2" stroke-linecap="round"/>
+  <path d="M35 24c0-3 3-4 5-1" fill="none" stroke="#e9ad9a" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="25" cy="33" r="3.3" fill="#302822"/>
+  <circle cx="24" cy="32" r="1" fill="#fff"/>
+  <path d="M11 37c-3-2-6 0-4 3 2 2 4 2 5 0Z" fill="#8c5750"/>
+  <path d="M11 43c2 1 4 1 6 0M23 51v3h6m15-3v3h6" fill="none" stroke="#49392f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

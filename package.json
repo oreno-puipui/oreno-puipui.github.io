@@ -1,0 +1,1 @@
+{"name":"settlement","version":"0.1.2","private":true,"type":"module","scripts":{"check":"tsc --noEmit","build":"tsc && node scripts/build.mjs","dev":"node scripts/serve.mjs","test":"tsc && node --test tests/*.test.mjs"},"dependencies":{"pdfjs-dist":"6.5.438"},"devDependencies":{"typescript":"5.9.3"},"engines":{"node":">=22"}}
