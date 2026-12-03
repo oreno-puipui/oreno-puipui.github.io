@@ -1,12 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="モルモット">
-  <rect width="64" height="64" rx="17" fill="#345b53"/>
-  <path d="M14 43c-3-11 4-22 14-23 7-7 23-3 28 9 5 12-1 22-13 23H24c-5 0-9-3-10-9Z" fill="#ca895c" stroke="#49392f" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M31 20c8 0 11 5 10 12-1 7-6 10-5 20H24c-7 0-12-7-12-14 0-10 7-17 19-18Z" fill="#fff2d7"/>
-  <path d="M19 29c-6 0-9 4-9 9 0 5 5 10 12 10l8-1c3-1 5-5 2-8-4-4-9-8-13-10Z" fill="#fff2d7"/>
-  <path d="M33 26c-2-7 1-10 6-8 5 2 5 8 2 12" fill="#b67b59" stroke="#49392f" stroke-width="2" stroke-linecap="round"/>
-  <path d="M35 24c0-3 3-4 5-1" fill="none" stroke="#e9ad9a" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="25" cy="33" r="3.3" fill="#302822"/>
-  <circle cx="24" cy="32" r="1" fill="#fff"/>
-  <path d="M11 37c-3-2-6 0-4 3 2 2 4 2 5 0Z" fill="#8c5750"/>
-  <path d="M11 43c2 1 4 1 6 0M23 51v3h6m15-3v3h6" fill="none" stroke="#49392f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M23 21 Q11 8 5 23 Q1 32 17 31Z" fill="#473a30"/>
+  <path d="M57 21 Q69 6 75 23 Q79 32 63 31Z" fill="#c99457"/>
+  <path d="M12 41 C12 23 24 12 40 12 C56 12 68 23 68 41 C76 62 60 70 40 70 C20 70 4 62 12 41Z" fill="#fff9ef" stroke="#d4c8b9" stroke-width="0.9"/>
+  <path d="M12 41 C12 23 24 12 38 12 C28 23 36 32 26 41 C17 49 21 57 14 59 Q7 51 12 41Z" fill="#c99457"/>
+  <path d="M44 12 Q67 13 68 41 L58 34 Q47 29 44 12Z" fill="#c99457"/>
+  <circle cx="25" cy="36" r="2.8" fill="#382e29"/>
+  <circle cx="55" cy="36" r="2.8" fill="#382e29"/>
+  <circle cx="24.3" cy="35" r="0.8" fill="#fffdf8"/>
+  <circle cx="54.3" cy="35" r="0.8" fill="#fffdf8"/>
+  <path d="M34 48 Q40 45 46 48 Q44 53 40 53 Q36 53 34 48Z" fill="#c29189"/>
+  <path d="M40 52 V58 M34 62 L40 58 L46 62" fill="none" stroke="#8b6d61" stroke-width="1.8"/>
+  <path d="M12 47 L23 49 M12 54 L23 53 M68 47 L57 49 M68 54 L57 53" stroke="#9a8574" stroke-width="1.1" opacity="0.8" fill="none"/>
 </svg>

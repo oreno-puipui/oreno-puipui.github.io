@@ -39,7 +39,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo \
             ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
-            git --redact --no-banner --log-opts="-m --all" .
+            git --config .gitleaks.toml --redact --no-banner --log-opts="-m --all" .
 
       - name: Setup Node.js
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
@@ -47,10 +47,10 @@ jobs:
           node-version: '24'
 
       - name: Install locked dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Dependency vulnerability audit
-        run: npm audit --audit-level=high
+        run: node scripts/audit-dependencies.mjs
 
       - name: Type check
         run: npm run check
@@ -58,10 +58,26 @@ jobs:
       - name: Regression tests
         run: npm test
 
+      - name: Set up Java 21 and isolated browser test tools
+        run: |
+          test -x "$JAVA_HOME_21_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/puipui-e2e"
+          "$RUNNER_TEMP/puipui-e2e/bin/python" -m pip install playwright==1.57.0 reportlab==4.4.9
+          "$RUNNER_TEMP/puipui-e2e/bin/python" -m playwright install --with-deps chromium
+          echo "$RUNNER_TEMP/puipui-e2e/bin" >> "$GITHUB_PATH"
+
+      - name: Firestore authorization and data consistency tests
+        run: npm run test:rules
+
       - name: Clean build
         run: |
           rm -rf dist
           npm run build
+
+      - name: Authentication and browser regression tests
+        run: npm run test:e2e
 
       - name: Audit published files
         run: node scripts/audit-publication.mjs --dist
@@ -70,16 +86,44 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo \
             ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
-            dir --redact --no-banner dist
+            dir --config .gitleaks.toml --redact --no-banner dist
 
+  artifact:
+    needs: security
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout audited source on a fresh runner
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24'
+      - name: Install locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Dependency vulnerability audit
+        run: node scripts/audit-dependencies.mjs
+      - name: Build isolated production artifact
+        run: npm run build
+      - name: Audit published files
+        run: node scripts/audit-publication.mjs --dist
+      - name: Gitleaks published artifact scan
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            ghcr.io/gitleaks/gitleaks@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb \
+            dir --config .gitleaks.toml --redact --no-banner dist
       - name: Upload audited Pages artifact
-        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
         with:
           path: dist
 
   deploy:
-    needs: security
+    needs: [security, artifact]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function registeredMember() {
+      return signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role in ['member','admin','viewer'];
+    }
+    function monthId(id) { return id.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
+    function revisionAdvances() {
+      let path = /databases/$(database)/documents/settings/general;
+      return existsAfter(path) && getAfter(path).data.revision == (exists(path) ? get(path).data.revision + 1 : 1);
+    }
+    match /members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+    match /settings/general {
+      allow read: if registeredMember();
+      allow create, update: if registeredMember() && revisionAdvances()
+        && request.resource.data.keys().hasOnly(['revision','rules','rate'])
+        && request.resource.data.keys().hasAll(['revision','rules','rate'])
+        && request.resource.data.revision is int && request.resource.data.rules is list
+        && request.resource.data.rate is number && request.resource.data.rate >= 0 && request.resource.data.rate <= 100;
+    }
+    match /statements/{month} {
+      allow read: if registeredMember();
+      allow create, update: if registeredMember() && revisionAdvances() && monthId(month)
+        && request.resource.data.keys().hasOnly(['month','rows','total','hash','rate','importedAt'])
+        && request.resource.data.keys().hasAll(['month','rows','total','hash','rate','importedAt'])
+        && request.resource.data.month == month && request.resource.data.rows is list
+        && request.resource.data.total is int && request.resource.data.hash is string
+        && request.resource.data.rate is number && request.resource.data.rate >= 0 && request.resource.data.rate <= 100
+        && request.resource.data.importedAt is string;
+      allow delete: if registeredMember() && revisionAdvances() && monthId(month);
+    }
+    match /summaries/{month} {
+      allow read: if registeredMember();
+      allow create, update: if registeredMember() && revisionAdvances() && monthId(month)
+        && request.resource.data.keys().hasOnly(['month','foodTotal','points','allPoints','rows','merchants'])
+        && request.resource.data.keys().hasAll(['month','foodTotal','points','allPoints','rows','merchants'])
+        && request.resource.data.month == month && request.resource.data.foodTotal is int
+        && request.resource.data.points is int && request.resource.data.allPoints is int
+        && request.resource.data.rows is list && request.resource.data.merchants is list;
+      allow delete: if registeredMember() && revisionAdvances() && monthId(month);
+    }
+  }
+}
