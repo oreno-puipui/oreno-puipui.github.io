@@ -18,6 +18,7 @@ const allowed = [
   /^\.gitignore$/,
   /^\.gitleaks\.toml$/,
   /^README\.md$/,
+  /^AGENTS\.md$/,
   /^LICENSE(?:\.md)?$/,
   /^package(?:-lock)?\.json$/,
   /^tsconfig\.json$/,
