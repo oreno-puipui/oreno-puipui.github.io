@@ -49,7 +49,7 @@ npm run build
 npm run dev
 ```
 
-[http://localhost:5400/](http://localhost:5400/) で起動します。ローカル起動時も通常のアプリは本番Firebaseに接続するため、実データの操作に注意してください。開発・管理者向け設定、依存監査の期限付き例外は [AGENTS.md](AGENTS.md) を参照してください。
+[http://localhost:5300/](http://localhost:5300/) で起動します。ローカル起動時も通常のアプリは本番Firebaseに接続するため、実データの操作に注意してください。開発・管理者向け設定と依存監査は [AGENTS.md](AGENTS.md) を参照してください。
 
 従来の詳細な技術仕様・開発記録は [整理前のREADME](https://github.com/oreno-puipui/oreno-puipui.github.io/blob/f4b47f37d48d42e145713234158a9f080322383c/README.md) を参照できます。
 

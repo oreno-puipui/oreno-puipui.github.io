@@ -58,11 +58,11 @@ jobs:
       - name: Regression tests
         run: npm test
 
-      - name: Set up Java 21 and isolated browser test tools
+      - name: Set up Java 25 and isolated browser test tools
         run: |
-          test -x "$JAVA_HOME_21_X64/bin/java"
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          test -x "$JAVA_HOME_25_X64/bin/java"
+          echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_25_X64/bin" >> "$GITHUB_PATH"
           python3 -m venv "$RUNNER_TEMP/puipui-e2e"
           "$RUNNER_TEMP/puipui-e2e/bin/python" -m pip install playwright==1.57.0 reportlab==4.4.9
           "$RUNNER_TEMP/puipui-e2e/bin/python" -m playwright install --with-deps chromium

@@ -18,10 +18,9 @@
 
 ## 開発・公開
 
-- Node.js 24.15以上（24系）、npm。`npm ci`、`npm run check`、`npm test`、`npm run build`、`npm run dev`（5400）。RulesテストはJava 21以上で`npm run test:rules`、E2Eは正式ビルド後、Python仮想環境にplaywright==1.57.0、reportlab==4.4.9とChromiumを用意して`npm run test:e2e`。Auth/Firestoreはdemoプロジェクト（9199/8787）と合成データのみ。本番環境や利用者のブラウザを勝手に操作しない。
+- Node.js 24.15以上（24系）、npm。`npm ci`、`npm run check`、`npm test`、`npm run build`、`npm run dev`（5300）。RulesテストはJava 25以上で`npm run test:rules`、E2Eは正式ビルド後、Python仮想環境にplaywright==1.57.0、reportlab==4.4.9とChromiumを用意して`npm run test:e2e`。Auth/Firestoreはdemoプロジェクト（9199/8787）と合成データのみ。本番環境や利用者のブラウザを勝手に操作しない。
 - `.github/workflows/pages.yml` の監査、`scripts/audit-publication.mjs`、Gitleaks、依存監査、独立runnerの配信ビルドを維持。アプリ変更は関連検証を行い、文書のみの変更はローカルのアプリビルド・回帰・E2Eを不要とする。必須CIは迂回しない。公開単位の版番号は`package.json`、lockfile、`src/releases.ts`を同期し、文書のみなら変更しない。変更対象を明示してコミットし、PR・マージ後にmain同期と作業ブランチ整理を行う。
 
-## 期限付き依存監査例外（2026-12-17 00:00 JST失効）
+## 依存監査
 
-- 2026-12-03に承認された例外は、PR #1のlockfile SHA-256と一致する場合だけ、`@grpc/grpc-js@1.9.16`、`tar@7.5.24` の既知GHSAおよび指定されたFirebase依存連鎖のHighに限定する。Critical、未知のHigh、形式/通信異常、lock変更、期限切れは停止。詳細の正本は `scripts/audit-dependencies.mjs`。期限延長や除外拡大は行わない。
-- esbuildのbrowser metafileでNode専用依存が配信物に含まれないことを検証し、PDF.js原本一致検査を維持する。CIはnpm lifecycle scriptsを実行せず、エミュレーターは合成データのみ。配信物は別runnerで再生成・監査する。Node側CLI・gRPC自体の脆弱性は残存し、公式修正版導入後に例外を削除する。詳細な承認根拠・CI記録・参照先はREADMEの固定コミットに保存されている。
+High・Criticalの例外は認めない。通信・形式異常でも停止する。ブラウザ配信物からのNode専用依存の除外検査とPDF.jsの原本一致検査を維持する。
