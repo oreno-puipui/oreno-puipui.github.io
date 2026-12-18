@@ -1,6 +1,6 @@
 {
   "name": "settlement",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,13 +12,13 @@
     "test:e2e": "firebase emulators:exec --project demo-puipui-wallet --only auth,firestore \"python3 scripts/e2e.py\""
   },
   "dependencies": {
-    "firebase": "13.4.0",
+    "firebase": "13.5.1",
     "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",
     "esbuild": "0.28.2",
-    "firebase-tools": "15.37.0",
+    "firebase-tools": "16.0.1",
     "typescript": "5.9.3"
   },
   "engines": {
